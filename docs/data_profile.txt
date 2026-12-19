@@ -1,0 +1,244 @@
+==========================================================================================
+athletes.csv  shape=(11113, 36)  duplicated_rows=0
+                      dtype  nulls    zeros  nunique                                             example
+birth_country        object   1638      NaN      205                                             Armenia
+birth_date           object      0      NaN     5518                                          1991-10-21
+birth_place          object   2386      NaN     4725                                              GYUMRI
+coach                object   2891      NaN     5651                     Gevorg Aleksanyan (ARM), father
+code                  int64      0      0.0    11113                                             1532872
+country              object      0      NaN      206                                             Armenia
+country_code         object      0      NaN      206                                                 ARM
+country_long         object      0      NaN      206                                             Armenia
+current                bool      0      NaN        2                                                True
+disciplines          object      0      NaN       52                                       ['Wrestling']
+education            object   5575      NaN     5352  Graduated from Shirak State University (Gyumri, AR
+events               object      0      NaN      643                          ["Men's Greco-Roman 97kg"]
+family               object   5552      NaN     5447                           Father, Gevorg Aleksanyan
+function             object      0      NaN        2                                             Athlete
+gender               object      0      NaN        2                                                Male
+height              float64      3   6032.0       74                                                 0.0
+hero                 object   7798      NaN     2456  Footballer Zinedine Zidane (FRA), World Cup winner
+hobbies              object   6906      NaN     3405                       Playing and watching football
+influence            object   8958      NaN     1529                       His father, Gevorg Aleksanyan
+lang                 object    508      NaN      738                          Armenian, English, Russian
+name                 object      0      NaN    11103                                    ALEKSANYAN Artur
+name_short           object      3      NaN    10756                                        ALEKSANYAN A
+name_tv              object      3      NaN    11099                                    Artur ALEKSANYAN
+nationality          object      3      NaN      197                                             Armenia
+nationality_code     object      3      NaN      197                                                 ARM
+nationality_long     object      3      NaN      197                                             Armenia
+nickname             object   8147      NaN     2623                                          White Bear
+occupation           object   1529      NaN      927                                             Athlete
+other_sports         object  10053      NaN     1046                                                 nan
+philosophy           object   8330      NaN     2761  "Wrestling is my life." (mediamax.am. 18 May 2016)
+reason               object   5267      NaN     5734  He followed his father and his uncle into the spor
+residence_country    object   2825      NaN      177                                             Armenia
+residence_place      object   4309      NaN     2752                                              GYUMRI
+ritual               object  10256      NaN      847                                                 nan
+sporting_relatives   object   8595      NaN     2517                                                 nan
+weight              float64      5  10792.0       55                                                 0.0
+  values[current] = {True: 11110, False: 3}
+  values[gender] = {'Male': 5658, 'Female': 5455}
+  values[function] = {'Athlete': 10924, 'Alternate Athlete': 189}
+==========================================================================================
+coaches.csv  shape=(974, 12)  duplicated_rows=0
+               dtype  nulls  zeros  nunique            example
+birth_date    object     38    NaN      892         1988-03-28
+category      object      0    NaN        1                  C
+code           int64      0    0.0      974            1533246
+country       object      0    NaN       98             Mexico
+country_code  object      0    NaN       98                MEX
+country_long  object      0    NaN       98             Mexico
+current         bool      0    NaN        1               True
+disciplines   object      0    NaN       12  Artistic Swimming
+events        object    556    NaN        4               Team
+function      object      0    NaN        5              Coach
+gender        object      0    NaN        2             Female
+name          object      0    NaN      974     PEDRERO Ofelia
+  values[current] = {True: 974}
+  values[gender] = {'Male': 743, 'Female': 231}
+  values[function] = {'Coach': 499, 'Assistant Coach': 288, 'Head Coach': 164, 'Goalkeeper Coach': 22, '2nd Assistant Coach': 1}
+  values[category] = {'C': 974}
+  values[events] = {nan: 556, 'Men': 193, 'Women': 188, 'Team': 20, 'Duet': 17}
+==========================================================================================
+events.csv  shape=(329, 5)  duplicated_rows=0
+             dtype  nulls  zeros  nunique                                            example
+event       object      0    NaN      288                                   Men's Individual
+sport       object      0    NaN       45                                            Archery
+sport_code  object      0    NaN       45                                                ARC
+sport_url   object      0    NaN       45  https://olympics.com/en/paris-2024/sports/archery
+tag         object      0    NaN       45                                            archery
+==========================================================================================
+medallists.csv  shape=(2315, 21)  duplicated_rows=0
+                    dtype  nulls  zeros  nunique                                             example
+birth_date         object      0    NaN     1748                                          2000-01-25
+code_athlete        int64      0    0.0     2054                                             1903136
+code_team          object    760    NaN      284                                                 nan
+country            object      0    NaN       92                                             Belgium
+country_code       object      0    NaN       92                                                 BEL
+country_long       object      0    NaN       92                                             Belgium
+discipline         object      0    NaN       45                                        Cycling Road
+event              object      0    NaN      288                         Men's Individual Time Trial
+event_type         object      0    NaN        6                                                 ATH
+gender             object      0    NaN        2                                                Male
+is_medallist         bool      0    NaN        2                                                True
+medal_code        float64      1    0.0        3                                                 1.0
+medal_date         object      0    NaN       16                                          2024-07-27
+medal_type         object      0    NaN        3                                          Gold Medal
+name               object      0    NaN     2053                                     EVENEPOEL Remco
+nationality        object      1    NaN       92                                             Belgium
+nationality_code   object      1    NaN       92                                                 BEL
+nationality_long   object      1    NaN       92                                             Belgium
+team               object    760    NaN      101                                                 nan
+team_gender        object    760    NaN        4                                                 nan
+url_event          object     21    NaN      489  /en/paris-2024/results/cycling-road/men-s-individu
+  values[medal_type] = {'Bronze Medal': 807, 'Silver Medal': 756, 'Gold Medal': 752}
+  values[medal_code] = {3.0: 806, 2.0: 756, 1.0: 752, nan: 1}
+  values[gender] = {'Female': 1162, 'Male': 1153}
+  values[team_gender] = {nan: 760, 'W': 678, 'M': 650, 'X': 164, 'O': 63}
+  values[event_type] = {'HTEAM': 843, 'TEAM': 638, 'ATH': 494, 'HATH': 266, 'HCOUP': 42, 'COUP': 32}
+  values[is_medallist] = {True: 2268, False: 47}
+==========================================================================================
+medals.csv  shape=(1044, 13)  duplicated_rows=0
+                dtype  nulls  zeros  nunique                                             example
+code           object      0    NaN      992                                             1903136
+country        object      0    NaN       92                                             Belgium
+country_code   object      0    NaN       92                                                 BEL
+country_long   object      0    NaN       92                                             Belgium
+discipline     object      0    NaN       45                                        Cycling Road
+event          object      0    NaN      288                         Men's Individual Time Trial
+event_type     object      0    NaN        6                                                 ATH
+gender         object      0    NaN        4                                                   M
+medal_code    float64      1    0.0        3                                                 1.0
+medal_date     object      0    NaN       16                                          2024-07-27
+medal_type     object      0    NaN        3                                          Gold Medal
+name           object      0    NaN      810                                     Remco EVENEPOEL
+url_event      object      9    NaN      489  /en/paris-2024/results/cycling-road/men-s-individu
+  values[medal_type] = {'Bronze Medal': 385, 'Silver Medal': 330, 'Gold Medal': 329}
+  values[medal_code] = {3.0: 384, 2.0: 330, 1.0: 329, nan: 1}
+  values[gender] = {'M': 502, 'W': 478, 'X': 43, 'O': 21}
+  values[event_type] = {'ATH': 494, 'HATH': 266, 'TEAM': 147, 'HTEAM': 100, 'HCOUP': 21, 'COUP': 16}
+==========================================================================================
+medals_total.csv  shape=(92, 7)  duplicated_rows=0
+               dtype  nulls  zeros  nunique                   example
+Bronze Medal   int64      0   14.0       19                        42
+Gold Medal     int64      0   28.0       18                        40
+Silver Medal   int64      0   26.0       16                        44
+Total          int64      0    0.0       27                       126
+country       object      0    NaN       92             United States
+country_code  object      0    NaN       92                       USA
+country_long  object      0    NaN       92  United States of America
+==========================================================================================
+nocs.csv  shape=(224, 5)  duplicated_rows=0
+               dtype  nulls  zeros  nunique      example
+code          object      0    NaN      224          AFG
+country       object      0    NaN      223  Afghanistan
+country_long  object      0    NaN      223  Afghanistan
+note          object      0    NaN        3            P
+tag           object      0    NaN      223  afghanistan
+  values[note] = {'P': 206, 'H': 15, 'NP': 3}
+==========================================================================================
+schedules.csv  shape=(3895, 16)  duplicated_rows=8
+                       dtype  nulls   zeros  nunique                                           example
+day                   object      0     NaN       19                                        2024-07-24
+discipline            object      0     NaN       47                                          Football
+discipline_code       object      0     NaN       46                                               FBL
+end_date              object      2     NaN     2501                         2024-07-24T16:45:00+02:00
+event                 object      2     NaN      288                                               Men
+event_medal            int64      0  3398.0        3                                                 0
+event_type            object      2     NaN        6                                             HTEAM
+gender                object      2     NaN        4                                                 M
+location_code         object      2     NaN       91                                               STE
+location_description  object      2     NaN       91          Geoffroy-Guichard Stadium, Saint-Etienne
+phase                 object      2     NaN     1161                                     Men's Group B
+start_date            object      0     NaN     2130                         2024-07-24T15:00:00+02:00
+status                object      0     NaN        3                                          FINISHED
+url                   object     85     NaN     3638  /en/paris-2024/results/football/men/gpb-000100--
+venue                 object      2     NaN       40                         Geoffroy-Guichard Stadium
+venue_code            object      2     NaN       40                                               STE
+  values[status] = {'FINISHED': 3824, 'CANCELLED': 70, 'SCHEDULED': 1}
+  values[event_medal] = {0: 3398, 1: 329, 3: 168}
+  values[gender] = {'M': 1940, 'W': 1791, 'X': 141, 'O': 21, nan: 2}
+  values[event_type] = {'HATH': 1981, 'HTEAM': 804, 'ATH': 678, 'TEAM': 217, 'HCOUP': 193, 'COUP': 20, nan: 2}
+==========================================================================================
+schedules_preliminary.csv  shape=(2298, 18)  duplicated_rows=292
+                     dtype  nulls  zeros  nunique                                            example
+date_end_utc        object      0    NaN     1507                               2024-07-25T10:30:00Z
+date_start_utc      object      0    NaN     1315                               2024-07-25T07:30:00Z
+description         object      0    NaN       74                                          Invalides
+discription_other   object   2216    NaN       10                                                nan
+estimated             bool      0    NaN        2                                              False
+estimated_start       bool      0    NaN        2                                              False
+medal              float64   1808    0.0        2                                                nan
+sport               object      0    NaN       45                                            Archery
+sport_code          object      0    NaN       45                                                ARC
+sport_url           object      0    NaN       45  https://olympics.com/en/paris-2024/sports/archery
+start_text          object   2296    NaN        1                                                nan
+tag                 object      0    NaN       45                                            archery
+team_1              object   2086    NaN       43                                                nan
+team_1_code         object   2086    NaN       43                                                nan
+team_2              object   2086    NaN       43                                                nan
+team_2_code         object   2086    NaN       43                                                nan
+venue_code          object     82    NaN       35                                                INV
+venue_code_other    object   2216    NaN       10                                                nan
+  values[estimated] = {False: 2288, True: 10}
+  values[estimated_start] = {False: 2130, True: 168}
+  values[start_text] = {nan: 2296, '09:00': 2}
+  values[medal] = {nan: 1808, 1.0: 341, 3.0: 149}
+==========================================================================================
+teams.csv  shape=(1698, 16)  duplicated_rows=0
+                    dtype  nulls  zeros  nunique                                      example
+athletes           object      3    NaN     1603  ['KAO Wenchao', 'LI Zhongyuan', 'WANG Yan']
+athletes_codes     object      3    NaN     1611            ['1913366', '1913367', '1913369']
+coaches            object   1452    NaN      239                                          nan
+coaches_codes      object   1452    NaN      239                                          nan
+code               object      0    NaN     1698                            ARCMTEAM3---CHN01
+country            object      0    NaN      104                                        China
+country_code       object      0    NaN      104                                          CHN
+country_long       object      0    NaN      104                   People's Republic of China
+current              bool      0    NaN        2                                         True
+discipline         object      0    NaN       28                                      Archery
+disciplines_code   object      0    NaN       28                                          ARC
+events             object    321    NaN       69                                   Men's Team
+num_athletes      float64      3    0.0       21                                          3.0
+num_coaches       float64   1452    0.0       12                                          nan
+team               object      0    NaN      494                   People's Republic of China
+team_gender        object      0    NaN        4                                            M
+  values[current] = {True: 1342, False: 356}
+  values[team_gender] = {'W': 665, 'M': 647, 'X': 325, 'O': 61}
+==========================================================================================
+technical_officials.csv  shape=(1021, 11)  duplicated_rows=0
+                    dtype  nulls  zeros  nunique             example
+birth_date         object   1002    NaN       19                 nan
+category           object      0    NaN        1                   J
+code                int64      0    0.0     1021             1536406
+current              bool      0    NaN        1                True
+disciplines        object      0    NaN       28            ['Judo']
+function           object      0    NaN       19             Referee
+gender             object      0    NaN        2              Female
+name               object      0    NaN     1021  FRATINI Elisabetta
+organisation       object      0    NaN      107               Italy
+organisation_code  object      0    NaN      107                 ITA
+organisation_long  object      0    NaN      107               Italy
+  values[current] = {True: 1021}
+  values[gender] = {'Male': 652, 'Female': 369}
+  values[category] = {'J': 1021}
+==========================================================================================
+torch_route.csv  shape=(73, 7)  duplicated_rows=0
+                dtype  nulls  zeros  nunique                                             example
+city           object      1    NaN       70                                             Olympia
+date_end       object      0    NaN       73                                2024-04-16T10:01:00Z
+date_start     object      0    NaN       73                                2024-04-15T22:01:00Z
+stage_number  float64      5    0.0       68                                                 nan
+tag            object      0    NaN       73                                   lighting-ceremony
+title          object      0    NaN       73                                   Lighting Ceremony
+url            object      0    NaN       73  https://olympics.com/en/paris-2024/olympic-torch-r
+==========================================================================================
+venues.csv  shape=(35, 6)  duplicated_rows=0
+             dtype  nulls  zeros  nunique                                             example
+date_end    object      1    NaN       33                                2024-08-10T20:00:00Z
+date_start  object      1    NaN       25                                2024-07-27T09:00:00Z
+sports      object      0    NaN       29       ['Artistic Swimming', 'Diving', 'Water Polo']
+tag         object      0    NaN       35                                     aquatics-centre
+url         object      0    NaN       35  https://olympics.com/en/paris-2024/venues/aquatics
+venue       object      0    NaN       35                                     Aquatics Centre
