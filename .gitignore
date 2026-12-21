@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/photo_cache.json
+artifacts/
+wandb/
+.env

@@ -1,12 +1,15 @@
-# 🏅 Paris 2024 Olympics — Analytics & AI (Step 1)
+# 🏅 Paris 2024 Olympics — Analytics, ML & W&B
 
 Interactive Gradio dashboard over the Paris 2024 Olympic Games dataset:
 **global filters** (Country, Sport, Medal type) drive four tabs —
 **Overview**, **Global & Continental**, **Athletes**, and **Arena & Schedule**.
 
-Step 1 delivers the data layer, the four tabs, tests, screenshots and this README.
-Steps 2 (ML + W&B) and 3 (GenAI tab + deployment) are **not** part of this step; the
-data-layer contracts (`get_data()`, `filter_data()`) are kept stable for them.
+Step 1 delivers the data layer and four analytics tabs. Step 2 adds an athlete medal
+classification package with W&B experiment tracking, sweeps, versioned artifacts, and
+Registry publishing support. The current handoff uses a project-level model alias because
+Registry creation is unavailable on the organization plan. Step 3 (prediction UI,
+monitoring and deployment) remains pending. The data-layer contracts (`get_data()`,
+`filter_data()`) remain stable.
 
 ## Screenshots
 
@@ -24,7 +27,8 @@ with a Wikidata/Wikimedia photo and `n/a` height/weight.
 
 ## How to run
 
-Requires **Python ≥ 3.10** (developed and tested on Python 3.11.9). Run from the project root.
+Requires **Python ≥ 3.12** for the Step 2 scikit-learn version (Step 1 was developed on
+Python 3.11.9). Run from the project root.
 
 ```bash
 python -m venv .venv
@@ -39,9 +43,11 @@ python app.py
 
 Open <http://127.0.0.1:7860>.
 
-- `requirements.txt` — loose install ranges (Gradio 6, Plotly ≥ 6, pandas ≥ 2.2, …).
-- `requirements.lock.txt` — exact versions used here (gradio 6.34.0, plotly 7.2.0,
-  pandas 3.1.2, numpy 2.4.6, pycountry 26.2.16, pycountry-convert 0.7.2, requests 2.34.2).
+- `requirements.txt` — Step 1 ranges plus pinned NumPy 2.5.5, scikit-learn 1.10.0,
+  W&B 0.32.0 and joblib 1.6.0.
+- `requirements.lock.txt` — exact installed package set: Gradio 6.34.0, Plotly 7.2.0,
+  pandas 3.1.2, NumPy 2.5.5, scikit-learn 1.10.0, W&B 0.32.0, joblib 1.6.0 and
+  pytest 9.2.0. Python 3.14.10 is recorded in `docs/ml_data_notes.md`.
 - The app needs the CSV files in `./data` (committed). If they are missing, download the
   Kaggle dataset: <https://www.kaggle.com/datasets/piterfm/paris-2024-olympic-summer-games>.
 - The venue map loads OpenStreetMap tiles and athlete photos are fetched from
@@ -53,8 +59,31 @@ Open <http://127.0.0.1:7860>.
 ```bash
 python scripts/check_data.py                     # data guard: file presence/shape/schema
 python scripts/profile_data.py                   # regenerates docs/data_profile.txt
-python -m pytest -q -W error::DeprecationWarning # 76 tests (data + filter + figures)
+python scripts/check_ml_data.py                  # ML schema + medal-label guard
+python scripts/profile_ml_data.py                # ML data profile
+python -m pytest -q tests/test_ml_data.py tests/test_ml_model.py
+python -m pytest -q -W error::DeprecationWarning # Step 1 suite + Step 2 tests
 ```
+
+### Train and track the Step 2 models
+
+The offline training command does not need W&B credentials. W&B commands require a
+private project, a locally authenticated account and an explicit entity:
+
+```bash
+python -m src.ml.train
+wandb login
+export WANDB_ENTITY=your-wandb-entity
+export WANDB_PROJECT=paris2024-ml
+python -m src.ml.sweep
+python -m src.ml.train --rf-config artifacts/step2/best_rf_config.json --wandb
+python -m src.ml.publish --project-alias --alias production
+```
+
+Review `artifacts/step2/summary.json` before publishing. Never put `WANDB_API_KEY` in
+the repository. The project-level alias works without Registry access. Use
+`python -m src.ml.publish --alias production` only when organization Registry creation
+is enabled. See [`Agent/step2.md`](Agent/step2.md) for metric and Registry details.
 
 ## Project structure
 
@@ -68,6 +97,12 @@ project/
 │   │   ├── constants.py        # colour maps, IOC→ISO3, continents, venue coordinates
 │   │   ├── load_data.py        # get_data(): clean tables + cached derived tables
 │   │   └── filters.py          # filter_data() → Filtered dataclass
+│   ├── ml/
+│   │   ├── dataset.py          # training rows and is_medallist label
+│   │   ├── modeling.py         # pipelines, grouped split, metrics
+│   │   ├── train.py            # baseline vs. RF and W&B tracking
+│   │   ├── sweep.py            # grouped-CV W&B sweep
+│   │   └── publish.py          # model artifact and registry alias
 │   └── tabs/
 │       ├── common.py           # TEMPLATE, empty_fig(), medal_table()
 │       ├── overview.py         # KPI cards, medal donut, top-10 stacked bars
@@ -75,11 +110,12 @@ project/
 │       ├── athletes.py         # search, profile card, age violin, gender charts
 │       ├── photos.py           # best-effort Wikidata P18 photo lookup + cache
 │       └── arena.py            # schedule Gantt, venue map
-├── scripts/                    # check_data.py, profile_data.py
-├── tests/                      # test_data_and_filters.py, test_figures_smoke.py
+├── scripts/                    # Step 1 + ML profile and schema guards
+├── tests/                      # Step 1 + ML data and model tests
 ├── docs/
 │   ├── data_notes.md           # Phase A findings, traps, venue verification
 │   ├── data_profile.txt        # full profiling output
+│   ├── ml_data_notes.md        # Step 2 data findings and environment status
 │   └── screenshots/            # tab + profile screenshots
 └── data/                       # unmodified Kaggle snapshot (CSVs tracked)
 ```
@@ -113,7 +149,30 @@ Other UI assumptions:
 - Responsive CSS keeps all four tab labels visible and stacks wide charts on narrow
   windows; the app was checked at a 1280 px desktop window (~912 CSS px viewport).
 
-## Data notes — the six key traps
+## Step 2 model and data notes
+
+The target is whether an athlete is marked `is_medallist=True` in `medallists.csv`,
+collapsed to one row per athlete code. This snapshot has **2,013** positive codes. Plain
+code membership would count 2,054 and wrongly label 41 codes that only occur on rows
+marked `is_medallist=False`. The plan, code and tests use the explicit flag. Weight is
+excluded because 10,792 of 11,113 values are zero and 5 are null. See
+[`Agent/step2.md`](Agent/step2.md) for the full method and
+[`docs/ml_data_notes.md`](docs/ml_data_notes.md) for current implementation status.
+
+The eight-trial W&B sweep and tracked model comparison completed. The updated random
+forest was selected by training-only grouped CV average precision (0.2898 versus 0.2426
+for logistic regression). A threshold of 0.1495 was selected from grouped out-of-fold
+training predictions; it raises descriptive holdout recall to 0.3648 and F1 to 0.2581.
+Holdout AP is 0.2493, below logistic regression's 0.2706, so performance remains modest.
+The holdout was inspected during earlier diagnostics, and these updated numbers are not a
+fresh blinded estimate. The runs and artifacts are in the W&B project.
+The user accepted a project-level artifact alias instead of organization Registry
+publishing because the organization's plan does not include Registry creation. The
+selected bundle is available as `paris2024-athlete-medal-model:production`. Full results
+and run links are in
+[`docs/ml_data_notes.md`](docs/ml_data_notes.md).
+
+## Data notes — the six key Step 1 traps
 
 Full details, join coverage and all 24 traps are in [`docs/data_notes.md`](docs/data_notes.md)
 and [`docs/data_profile.txt`](docs/data_profile.txt).
@@ -201,8 +260,10 @@ retries. Failures always fall back to the initials avatar.
 
 ## Differences from the plan
 
-- **Versions:** pandas 3.1.2 was installed instead of the tested 3.0.6; all regression
-  checks and 76 tests pass on the installed stack (Gradio 6.34.0, Plotly 7.2.0, NumPy 2.4.6).
+- **Step 1 versions:** pandas 3.1.2 was installed instead of the tested 3.0.6; the
+  original Step 1 stack (Gradio 6.34.0, Plotly 7.2.0, NumPy 2.4.6) passed its 76 tests.
+  Step 2 regenerated the current lock with NumPy 2.5.5 and the full project suite passed
+  with 83 tests; see [`docs/ml_data_notes.md`](docs/ml_data_notes.md).
 - **Chart polish beyond the snippets:** top-10 bar category order is fixed so the best
   country renders at the top (Plotly 7 reversed the axis with `autorange="reversed"`);
   choropleth/bar/sunburst hovertemplates are explicit; the age violin title shrinks on
