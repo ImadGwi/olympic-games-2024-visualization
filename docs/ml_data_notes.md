@@ -243,9 +243,18 @@ Phase A findings (verified, not assumed):
   `flush_to_wandb()` logs one aggregate summary (job type
   `inference-monitoring`) and swallows W&B errors. No dashboard was configured or
   verified, and nothing was uploaded during Step 3 implementation.
-- Deployment: **not published**. Next step is the user's: create the private HF
-  Space, configure secrets whose credential can read the private artifact,
-  smoke-test, then approve publishing (see README "Use the Step 3 prediction tab").
+- Deployment: **live on Render** (2026-12-22) at
+  `https://olympic-games-2024-visualization.onrender.com`, Docker branch `deploy`
+  on fork `yassta02/olympic-games-2024-visualization`. Hugging Face was tried first
+  and abandoned with evidence: the builder ignored `python_version: "3.13"` and
+  used Python 3.10 (`numpy==2.5.5` requires ≥3.12), Docker SDK conflicted with the
+  ZeroGPU hardware, CPU downgrade required PRO, and free Gradio Spaces became
+  subscription-only after the one free space was deleted. The user approved Render
+  as the host; W&B env vars are configured in the Render dashboard only (never in
+  git), the app binds `$PORT`, and live smoke verified root HTTP 200 plus a Tab 5
+  classification from the real pipeline with source
+  `paris2024-athlete-medal-model:production (digest ae6f58f4…)`. Free-instance
+  sleep-on-idle applies.
 
 Verification: `scripts/check_data.py` and `scripts/check_ml_data.py` pass;
 `python -m pytest -q -W error::DeprecationWarning` passes with **134 tests**
