@@ -245,11 +245,13 @@ and run links are in
   (`python -m pytest -q -W error::DeprecationWarning`), including 51 new inference
   tests with a fake fitted bundle (no W&B/network needed). A live smoke test through
   the real Gradio API confirmed the unavailable state with no bundle and a scored
-  result with a fixture bundle. The production bundle itself was **not** loaded in
-  that session: this workspace had no local bundle and its logged-in W&B account
-  differs from `imad1404-esi`, so the private artifact download was denied — configure
-  the correct credential yourself (above) and Tab 5 will validate and show the real
-  source/digest. See `docs/ml_data_notes.md` Step 3 status.
+  result with a fixture bundle. The production bundle was then downloaded and
+  verified (authenticated as `imad1404`; digest, features, threshold and kind all
+  match the Step 2 contract) and cached at the gitignored
+  `artifacts/step2/production_model.joblib`; a live Tab 5 smoke against the real
+  local bundle passes with no W&B credentials in the app environment. Configure the
+  correct credential yourself (above) for any fresh download or hosted deployment.
+  See `docs/ml_data_notes.md` Step 3 status.
 
 ## Data notes — the six key Step 1 traps
 
