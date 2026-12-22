@@ -215,17 +215,22 @@ Phase A findings (verified, not assumed):
   was present. A pinned venv was created from `requirements.lock.txt`; Step 3 checks
   ran on Python 3.13.9 with the lock's package versions (Step 2 training used
   Python 3.14.10; use the pinned environment to load the joblib bundle).
-- The workspace's logged-in W&B account is a different account than `imad1404-esi`;
-  `Api().artifact("imad1404-esi/paris2024-ml/paris2024-athlete-medal-model:production")`
-  was denied ("the provided API key cannot access this resource"). The production
-  bundle was therefore **not** downloaded, retrained, or substituted in this session
-  (`Agent/step03.md` s.0.2/s.4.5). Runtime source when the user configures access:
-  local bundle first (`PARIS2024_MODEL_PATH`, else
-  `artifacts/step2/production_model.joblib`), then the W&B project alias above;
-  `src/ml/model_loader.py` validates features/order
-  `['age', 'height', 'gender', 'sport', 'country_code']`, threshold `0.1495482638`,
-  kind `random_forest` and the `is_medallist` target before use, and reports the
-  source (and W&B digest; expected v1 `ae6f58f42b43e4a7508c9644a0473cdb`) in Tab 5.
+- The workspace's pre-existing logged-in W&B account (`yine2801`) was denied access to
+  `imad1404-esi/paris2024-ml/paris2024-athlete-medal-model:production`. Later on
+  2026-12-22 the user provided that project's owner's API key via a local key file
+  outside the repo (read in-process only, never printed or committed, deleted after
+  use; S5 still applies to any hosted deployment). With it,
+  `src/ml/model_loader.py` authenticated as `imad1404`, downloaded the artifact,
+  and verified the Checkpoint A contract exactly: digest
+  `ae6f58f42b43e4a7508c9644a0473cdb` (expected v1), features
+  `['age', 'height', 'gender', 'sport', 'country_code']`, threshold
+  `0.1495482637765001` (recorded as `0.1495482638`), kind `random_forest`, target
+  `is_medallist == True, unique athlete code`. It was not retrained or substituted
+  (`Agent/step03.md` s.0.2/s.4.5). The validated bundle was copied to the gitignored
+  `artifacts/step2/production_model.joblib` and loads locally with no W&B
+  credentials; resolution order remains local bundle first
+  (`PARIS2024_MODEL_PATH`, else that path), then the W&B project alias, with the
+  loaded source/digest shown in Tab 5.
 - Training ranges measured from `build_training_table()`: age 11–69 (0 missing),
   height 140–222 with 6,035 missing. UI/service bounds widen these to age 10–75 and
   height 130–230 cm; out-of-range values are rejected, never clipped. Blank
@@ -250,5 +255,9 @@ state). A live smoke test via the Gradio queue API confirmed: app starts with no
 W&B credentials, Tab 5 shows a clear unavailable state with no bundle, a
 fixture-bundle profile (kept outside the repo, deleted after) is scored through the
 real UI path with the stored threshold and uncalibrated-score wording, and an
-invalid profile yields a friendly validation message. The production artifact
-itself remains to be loaded and digest-verified once access is configured.
+invalid profile yields a friendly validation message. After the production
+artifact was verified above, the same live smoke was rerun against the real local
+bundle with no W&B credentials in the app environment: a valid profile was scored
+by the saved pipeline with correct source/threshold/wording, a missing-gender
+profile produced the friendly validation message, and the full 134-test suite
+still passed.
