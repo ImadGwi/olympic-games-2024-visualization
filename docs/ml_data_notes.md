@@ -197,3 +197,76 @@ run the sweep and final tracked training commands from `Agent/step2.md`. The pro
 fallback is reproducible with `python -m src.ml.publish --project-alias --alias
 production`. Run `python -m src.ml.publish --alias production` to link to Registry once
 the organization's W&B plan supports Registry creation.
+
+## Step 3 implementation status (2026-12-22)
+
+Implemented locally per `Agent/step03.md` (which overrides the stale Step 3 items in
+`Agent/PLAN.md`: no weight input, no "confidence"/"medal likely" wording, no default
+raw per-query W&B logging, project alias instead of Registry, no assumed public
+deployment). User decisions S1–S5 recorded 2026-12-22: **S1** Hugging Face Spaces
+(prepared, not published), **S2** private, **S3** aggregate-only monitoring approved
+in principle, **S4** aggregates-only retention, **S5** the user configures any
+`WANDB_API_KEY` in their own host/local secret manager — nothing was requested or
+stored in the repo.
+
+Phase A findings (verified, not assumed):
+
+- No local bundle existed in this workspace (`artifacts/step2/` absent) and no `.venv`
+  was present. A pinned venv was created from `requirements.lock.txt`; Step 3 checks
+  ran on Python 3.13.9 with the lock's package versions (Step 2 training used
+  Python 3.14.10; use the pinned environment to load the joblib bundle).
+- The workspace's pre-existing logged-in W&B account (`yine2801`) was denied access to
+  `imad1404-esi/paris2024-ml/paris2024-athlete-medal-model:production`. Later on
+  2026-12-22 the user provided that project's owner's API key via a local key file
+  outside the repo (read in-process only, never printed or committed, deleted after
+  use; S5 still applies to any hosted deployment). With it,
+  `src/ml/model_loader.py` authenticated as `imad1404`, downloaded the artifact,
+  and verified the Checkpoint A contract exactly: digest
+  `ae6f58f42b43e4a7508c9644a0473cdb` (expected v1), features
+  `['age', 'height', 'gender', 'sport', 'country_code']`, threshold
+  `0.1495482637765001` (recorded as `0.1495482638`), kind `random_forest`, target
+  `is_medallist == True, unique athlete code`. It was not retrained or substituted
+  (`Agent/step03.md` s.0.2/s.4.5). The validated bundle was copied to the gitignored
+  `artifacts/step2/production_model.joblib` and loads locally with no W&B
+  credentials; resolution order remains local bundle first
+  (`PARIS2024_MODEL_PATH`, else that path), then the W&B project alias, with the
+  loaded source/digest shown in Tab 5.
+- Training ranges measured from `build_training_table()`: age 11–69 (0 missing),
+  height 140–222 with 6,035 missing. UI/service bounds widen these to age 10–75 and
+  height 130–230 cm; out-of-range values are rejected, never clipped. Blank
+  age/height is passed as NaN to the fitted imputer (never 0); explicit `0` height
+  is rejected with that explanation.
+- Monitoring (`src/ml/monitoring.py`): off by default
+  (`ENABLE_INFERENCE_MONITORING` unset/false). When enabled it records only UTC
+  day bucket, total/success/failure counts, predicted-class counts and mean/max
+  latency; `record()` has no parameter that can carry a profile or a score, and
+  `flush_to_wandb()` logs one aggregate summary (job type
+  `inference-monitoring`) and swallows W&B errors. No dashboard was configured or
+  verified, and nothing was uploaded during Step 3 implementation.
+- Deployment: **live on Render** (2026-12-22) at
+  `https://olympic-games-2024-visualization.onrender.com`, Docker branch `deploy`
+  on fork `yassta02/olympic-games-2024-visualization`. Hugging Face was tried first
+  and abandoned with evidence: the builder ignored `python_version: "3.13"` and
+  used Python 3.10 (`numpy==2.5.5` requires ≥3.12), Docker SDK conflicted with the
+  ZeroGPU hardware, CPU downgrade required PRO, and free Gradio Spaces became
+  subscription-only after the one free space was deleted. The user approved Render
+  as the host; W&B env vars are configured in the Render dashboard only (never in
+  git), the app binds `$PORT`, and live smoke verified root HTTP 200 plus a Tab 5
+  classification from the real pipeline with source
+  `paris2024-athlete-medal-model:production (digest ae6f58f4…)`. Free-instance
+  sleep-on-idle applies.
+
+Verification: `scripts/check_data.py` and `scripts/check_ml_data.py` pass;
+`python -m pytest -q -W error::DeprecationWarning` passes with **134 tests**
+(83 pre-existing + 51 new `tests/test_ml_inference.py`; the earlier "full suite not
+rerun after threshold update" caveat above is now superseded for this codebase
+state). A live smoke test via the Gradio queue API confirmed: app starts with no
+W&B credentials, Tab 5 shows a clear unavailable state with no bundle, a
+fixture-bundle profile (kept outside the repo, deleted after) is scored through the
+real UI path with the stored threshold and uncalibrated-score wording, and an
+invalid profile yields a friendly validation message. After the production
+artifact was verified above, the same live smoke was rerun against the real local
+bundle with no W&B credentials in the app environment: a valid profile was scored
+by the saved pipeline with correct source/threshold/wording, a missing-gender
+profile produced the friendly validation message, and the full 134-test suite
+still passed.

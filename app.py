@@ -4,7 +4,9 @@ import gradio as gr
 from src.data.constants import MEDAL_ORDER
 from src.data.filters import filter_data
 from src.data.load_data import get_data
-from src.tabs import arena, athletes, global_analysis, overview
+from src.ml.model_loader import get_cached_model
+from src.ml.monitoring import get_monitor
+from src.tabs import arena, athletes, global_analysis, overview, predictor
 from src.tabs.photos import get_photo_url
 
 D = get_data()
@@ -12,6 +14,15 @@ COUNTRY_CHOICES = sorted(
     ((f"{r.country} ({r.country_code})", r.country_code)
      for r in D["athletes"][["country", "country_code"]].drop_duplicates().itertuples()))
 SPORT_CHOICES = sorted(D["events"]["sport"].unique())
+# Tab 5 choices come from the ML training snapshot (primary sport / athlete
+# gender + NOC codes), not from the sidebar filters.
+GENDER_CHOICES = sorted(D["athletes"]["gender"].dropna().unique())
+PREDICT_SPORT_CHOICES = sorted(D["athletes"]["sport"].unique())
+PREDICT_COUNTRY_CODES = sorted(D["athletes"]["country_code"].dropna().unique())
+try:  # local bundle only at startup: never block Tabs 1-4 on W&B/network
+    _MODEL_INFO_AT_START = get_cached_model(use_wandb=False)
+except Exception:
+    _MODEL_INFO_AT_START = None
 
 CSS = """
 .kpi-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
@@ -121,6 +132,42 @@ with gr.Blocks(title="Paris 2024 Olympics") as demo:
                         arena.venue_map(f, rg))
             gr.on(change_triggers + [g_sport.change, g_day.change, region.change, demo.load], upd_arena,
                   FILTERS + [g_sport, g_day, region], [gantt_p, venue_p])
+
+        with gr.Tab("5 · Paris 2024 classifier"):
+            gr.Markdown(
+                "<small>Retrospective Paris 2024 dataset classification of a hypothetical "
+                "profile. This tab is independent of the sidebar filters. It does not "
+                "estimate a future medal chance. Weight is not used (excluded from training).</small>"
+            )
+            with gr.Row():
+                age_i = gr.Number(minimum=10, maximum=75, value=25,
+                                  label="Age (years, at Paris 2024)",
+                                  info="Leave blank only if unknown")
+                height_i = gr.Number(minimum=130, maximum=230, value=None,
+                                     label="Height (cm)",
+                                     info="Leave blank if unknown - do not enter 0")
+            with gr.Row():
+                gender_i = gr.Dropdown(GENDER_CHOICES, value=None, label="Gender")
+                sport_i = gr.Dropdown(PREDICT_SPORT_CHOICES, value=None,
+                                      label="Sport (primary discipline)")
+                country_i = gr.Dropdown(COUNTRY_CHOICES, value=None, label="Country (NOC)")
+            classify_btn = gr.Button("Classify profile", variant="primary")
+            classify_out = gr.Markdown(
+                "Fill in a profile and choose **Classify profile**."
+            )
+            gr.Markdown(predictor.model_about_text(_MODEL_INFO_AT_START))
+
+            def on_classify(age, height, gender, sport, country):
+                return predictor.run_classification(
+                    age, height, gender, sport, country,
+                    load_model_info=lambda: get_cached_model(),
+                    allowed_genders=GENDER_CHOICES,
+                    allowed_sports=PREDICT_SPORT_CHOICES,
+                    allowed_countries=PREDICT_COUNTRY_CODES,
+                    monitor=get_monitor())
+            classify_btn.click(on_classify,
+                               [age_i, height_i, gender_i, sport_i, country_i],
+                               classify_out)
 
 if __name__ == "__main__":
     demo.launch(css=CSS, theme=gr.themes.Soft())
