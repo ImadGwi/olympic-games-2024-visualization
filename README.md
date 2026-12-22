@@ -7,9 +7,13 @@ Interactive Gradio dashboard over the Paris 2024 Olympic Games dataset:
 Step 1 delivers the data layer and four analytics tabs. Step 2 adds an athlete medal
 classification package with W&B experiment tracking, sweeps, versioned artifacts, and
 Registry publishing support. The current handoff uses a project-level model alias because
-Registry creation is unavailable on the organization plan. Step 3 (prediction UI,
-monitoring and deployment) remains pending. The data-layer contracts (`get_data()`,
-`filter_data()`) remain stable.
+Registry creation is unavailable on the organization plan. Step 3 adds a fifth
+**Paris 2024 classifier** tab (hypothetical-profile classification with the saved
+pipeline), a W&B-independent prediction service and model loader, and aggregate-only,
+off-by-default monitoring hooks. Deployment is prepared for a **private** Hugging Face
+Space but **not published** — publishing waits for the user to configure the W&B secret
+in the host and approve the concrete Space. Tabs 1–4 and the data-layer contracts
+(`get_data()`, `filter_data()`) are unchanged.
 
 ## Screenshots
 
@@ -61,8 +65,8 @@ python scripts/check_data.py                     # data guard: file presence/sha
 python scripts/profile_data.py                   # regenerates docs/data_profile.txt
 python scripts/check_ml_data.py                  # ML schema + medal-label guard
 python scripts/profile_ml_data.py                # ML data profile
-python -m pytest -q tests/test_ml_data.py tests/test_ml_model.py
-python -m pytest -q -W error::DeprecationWarning # Step 1 suite + Step 2 tests
+python -m pytest -q tests/test_ml_data.py tests/test_ml_model.py tests/test_ml_inference.py
+python -m pytest -q -W error::DeprecationWarning # Step 1 + Step 2 + Step 3 tests
 ```
 
 ### Train and track the Step 2 models
@@ -85,11 +89,61 @@ the repository. The project-level alias works without Registry access. Use
 `python -m src.ml.publish --alias production` only when organization Registry creation
 is enabled. See [`Agent/step2.md`](Agent/step2.md) for metric and Registry details.
 
+### Use the Step 3 prediction tab (Tab 5)
+
+Tab 5 classifies one hypothetical profile (`age`, `height`, `gender`, `sport`,
+`country_code` — **no weight**) with the saved Step 2 pipeline. It is a retrospective
+Paris 2024 dataset classifier: the result is "classified as listed medallist / not
+listed as medallist in the Paris 2024 dataset", and the number shown is an
+**uncalibrated model score**, not a medal chance or confidence. The stored threshold
+`0.1495482638` (training-only grouped out-of-fold selection, `score >= threshold`)
+is applied exactly as saved; it is not user-adjustable.
+
+Model loading (`src/ml/model_loader.py`) resolves in this order and caches a
+validated bundle for the process; any failure shows an unavailable message in Tab 5
+only and Tabs 1–4 keep working:
+
+1. `PARIS2024_MODEL_PATH` if set, else `artifacts/step2/production_model.joblib`
+   (from `python -m src.ml.train`; gitignored, never commit the bundle).
+2. The approved W&B project artifact
+   `imad1404-esi/paris2024-ml/paris2024-athlete-medal-model:production`
+   (`WANDB_ENTITY`/`WANDB_PROJECT` override the defaults), downloaded with
+   credentials **you** configure (`wandb login` locally, or `WANDB_API_KEY` in the
+   deployment host's secret manager — never in this repo or chat). Expected v1
+   digest: `ae6f58f42b43e4a7508c9644a0473cdb`; the loaded source/digest is shown
+   with every result. The loader validates exact feature order, the recorded
+   threshold, model kind and target semantics, and refuses a mismatched bundle
+   instead of silently substituting another model. Run the app with the pinned
+   environment in `requirements.txt`/`requirements.lock.txt` (the bundle is a
+   scikit-learn joblib pickle).
+
+Input bounds are derived from the training snapshot and enforced server-side
+(never silently clipped): age 10–75 years (training range 11–69), height
+130–230 cm (training range 140–222). Blank height means *unknown* (imputed by the
+fitted pipeline); entering `0` is rejected because `0` means "unknown" in the
+source data. Gender/sport/NOC choices are the training categories
+(2 genders, 45 primary sports, 206 NOCs).
+
+Monitoring is **off by default**. Setting `ENABLE_INFERENCE_MONITORING=true`
+(and disclosing it in the UI, which the tab always does) enables the aggregate-only
+hook in `src/ml/monitoring.py`: day-bucket counts, success/failure counts,
+predicted-class counts and mean/max latency — never raw profile inputs, athlete
+identifiers, or per-query scores, and never a W&B run per click. No monitoring
+dashboard has been configured or verified yet, so none is claimed.
+
+Deployment target (user decision, 2026-12-22): **private Hugging Face Space**.
+Prepared but **not published**: create the private Space (Gradio SDK, this repo's
+`app.py`/`requirements.txt`), set `WANDB_API_KEY`, `WANDB_ENTITY=imad1404-esi` and
+`WANDB_PROJECT=paris2024-ml` as Space secrets only if the configured credential can
+read the private artifact, leave `ENABLE_INFERENCE_MONITORING=false` unless you
+want aggregate logging, smoke-test Tabs 1–5, then approve publishing. Do not commit
+the model bundle or any key, and do not make the W&B project public as a workaround.
+
 ## Project structure
 
 ```
 project/
-├── app.py                      # Gradio 6 app: sidebar filters + 4 tabs (one Blocks/Tabs)
+├── app.py                      # Gradio 6 app: sidebar filters + 5 tabs (one Blocks/Tabs)
 ├── requirements.txt            # runtime deps (HF Spaces)
 ├── requirements.lock.txt       # exact tested versions
 ├── src/
@@ -102,14 +156,18 @@ project/
 │   │   ├── modeling.py         # pipelines, grouped split, metrics
 │   │   ├── train.py            # baseline vs. RF and W&B tracking
 │   │   ├── sweep.py            # grouped-CV W&B sweep
-│   │   └── publish.py          # model artifact and registry alias
+│   │   ├── publish.py          # model artifact and registry alias
+│   │   ├── inference.py        # Step 3 pure prediction service + validation
+│   │   ├── model_loader.py     # Step 3 local/W&B bundle loader + cache
+│   │   └── monitoring.py       # Step 3 aggregate-only monitoring (off default)
 │   └── tabs/
 │       ├── common.py           # TEMPLATE, empty_fig(), medal_table()
 │       ├── overview.py         # KPI cards, medal donut, top-10 stacked bars
 │       ├── global_analysis.py  # choropleth, sunburst, grouped bars
 │       ├── athletes.py         # search, profile card, age violin, gender charts
 │       ├── photos.py           # best-effort Wikidata P18 photo lookup + cache
-│       └── arena.py            # schedule Gantt, venue map
+│       ├── arena.py            # schedule Gantt, venue map
+│       └── predictor.py        # Tab 5 handler + copy (Step 3)
 ├── scripts/                    # Step 1 + ML profile and schema guards
 ├── tests/                      # Step 1 + ML data and model tests
 ├── docs/
@@ -171,6 +229,27 @@ publishing because the organization's plan does not include Registry creation. T
 selected bundle is available as `paris2024-athlete-medal-model:production`. Full results
 and run links are in
 [`docs/ml_data_notes.md`](docs/ml_data_notes.md).
+
+## Step 3 classifier notes
+
+- Tab 5 shows no per-athlete explanation: the Step 2 bundle carries only global
+  permutation importance (see `docs/ml_data_notes.md`), which is not a valid local
+  explanation, and no chart is shown by default rather than mispresenting near-zero
+  associations as personal factors. No SHAP plot is included.
+- Model quality is modest and unchanged from Step 2: grouped-CV AP 0.2898, descriptive
+  holdout AP 0.2493 at prevalence 0.1810 (logistic regression's holdout AP was 0.2706;
+  the holdout had been inspected in earlier diagnostics). The UI states the
+  retrospective, uncalibrated limits next to every result.
+- Verified for Step 3 (2026-12-22, pinned venv): `scripts/check_data.py` and
+  `scripts/check_ml_data.py` pass; the full suite passes with 134 tests
+  (`python -m pytest -q -W error::DeprecationWarning`), including 51 new inference
+  tests with a fake fitted bundle (no W&B/network needed). A live smoke test through
+  the real Gradio API confirmed the unavailable state with no bundle and a scored
+  result with a fixture bundle. The production bundle itself was **not** loaded in
+  that session: this workspace had no local bundle and its logged-in W&B account
+  differs from `imad1404-esi`, so the private artifact download was denied — configure
+  the correct credential yourself (above) and Tab 5 will validate and show the real
+  source/digest. See `docs/ml_data_notes.md` Step 3 status.
 
 ## Data notes — the six key Step 1 traps
 
