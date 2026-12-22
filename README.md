@@ -10,9 +10,11 @@ Registry publishing support. The current handoff uses a project-level model alia
 Registry creation is unavailable on the organization plan. Step 3 adds a fifth
 **Paris 2024 classifier** tab (hypothetical-profile classification with the saved
 pipeline), a W&B-independent prediction service and model loader, and aggregate-only,
-off-by-default monitoring hooks. Deployment is prepared for a **private** Hugging Face
-Space but **not published** — publishing waits for the user to configure the W&B secret
-in the host and approve the concrete Space. Tabs 1–4 and the data-layer contracts
+off-by-default monitoring hooks. The app is **deployed live on Render** at
+<https://olympic-games-2024-visualization.onrender.com> (Docker branch `deploy` on the
+fork `yassta02/olympic-games-2024-visualization`; Hugging Face deployment was abandoned
+after its free tier became subscription-only and its builder ignored the requested
+Python version). Tabs 1–4 and the data-layer contracts
 (`get_data()`, `filter_data()`) are unchanged.
 
 ## Screenshots
@@ -131,13 +133,21 @@ predicted-class counts and mean/max latency — never raw profile inputs, athlet
 identifiers, or per-query scores, and never a W&B run per click. No monitoring
 dashboard has been configured or verified yet, so none is claimed.
 
-Deployment target (user decision, 2026-12-22): **private Hugging Face Space**.
-Prepared but **not published**: create the private Space (Gradio SDK, this repo's
-`app.py`/`requirements.txt`), set `WANDB_API_KEY`, `WANDB_ENTITY=imad1404-esi` and
-`WANDB_PROJECT=paris2024-ml` as Space secrets only if the configured credential can
-read the private artifact, leave `ENABLE_INFERENCE_MONITORING=false` unless you
-want aggregate logging, smoke-test Tabs 1–5, then approve publishing. Do not commit
-the model bundle or any key, and do not make the W&B project public as a workaround.
+Deployment (user decision, 2026-12-22): **live on Render** at
+<https://olympic-games-2024-visualization.onrender.com>, from the Docker branch
+`deploy` of the fork `yassta02/olympic-games-2024-visualization` (Hugging Face was
+tried first and abandoned: free Gradio/Docker Spaces became subscription-only, the
+builder ignored `python_version: "3.13"` and used Python 3.10, ZeroGPU is
+incompatible with Docker SDKs, and CPU downgrades require PRO). Render env vars
+`WANDB_API_KEY`, `WANDB_ENTITY=imad1404-esi`, `WANDB_PROJECT=paris2024-ml` are set
+in the Render dashboard only; the app listens on `$PORT` and downloads the private
+artifact on first Tab 5 use. Verified live: root HTTP 200 and a Tab 5 classification
+scored by the real pipeline with source
+`paris2024-athlete-medal-model:production (digest ae6f58f4…)`. The free instance
+sleeps when idle, so the first request after idle can take ~a minute. To redeploy,
+push the `deploy` branch to the fork. Never commit the model bundle or any key, and
+do not make the W&B project public as a workaround. `ENABLE_INFERENCE_MONITORING`
+remains unset (aggregate logging off).
 
 ## Project structure
 
